@@ -1,0 +1,13 @@
+name = "mashkanta-check"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mashkanta_check_db"
+database_id = "REPLACE_WITH_CLOUDFLARE_D1_ID"
+
+[vars]
+APP_ENV = "production"
+PRIVACY_POLICY_VERSION = "2026-12-v1-amendment13"
+OTP_SANDBOX_MODE = "false"

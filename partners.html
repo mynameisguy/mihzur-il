@@ -13,34 +13,56 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
   </head>
   <body>
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="./">
-          <div class="brand-mark">מ</div>
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 12.5L12 6L19.5 12.5" stroke="#6EF0B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M7 12.5V19H17V12.5" stroke="#F7F5EF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M10.2 19V14.8H13.8V19" stroke="#6EF0B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
           <div>
             <span class="brand-name">מיחזור</span>
-            <span class="brand-sub">בדיקת משכנתא וריבית חכמה 2026</span>
+            <span class="brand-sub">פורטל שותפים • יועצי משכנתאות וביטוח</span>
           </div>
         </a>
         <nav class="nav-tabs" aria-label="ניווט ראשי">
           <a class="nav-link" href="./">מחשבון מחזור וביטוח</a>
           <a class="nav-link" href="./pti-2026.html">הוראת 1.10.26 (איחוד)</a>
           <a class="nav-link" href="./early-repayment-fee.html">עמלת פירעון מוקדם</a>
-          <a class="nav-link" href="./payoff-report-guide.html">מדריך דוח סילוק</a>
-          <a class="nav-link active" href="./partners.html">לשותפים</a>
+          <a class="nav-link active" href="./partners.html">לשותפים (B2B)</a>
         </nav>
       </div>
     </header>
 
     <main class="container">
-      <section class="hero">
-        <h1>לידים בלעדיים ומאומתי SMS ליועצי משכנתאות וסוכנויות ביטוח</h1>
-        <p>
-          אפס לידים קרים או מספרים שגויים. כל פונה חישב בפועל יתרת משכנתא, עמלת פירעון מוקדם וחיסכון צפוי — ועבר אימות קוד SMS בזמן אמת לפני העברה אוטומטית ל-CRM שלך.
-        </p>
+      <section class="hero-editorial hero-compact">
+        <div>
+          <span class="hero-kicker">למשרדי ייעוץ משכנתאות וסוכנויות ביטוח מורשות</span>
+          <h1>לידים בלעדיים ומאומתי SMS עם נתוני תמהיל וחיסכון אמיתיים</h1>
+          <p>
+            אפס לידים קרים או מספרים שגויים. כל פונה חישב בפועל יתרת משכנתא, עמלת פירעון מוקדם וחיסכון צפוי — ועבר אימות קוד SMS בזמן אמת לפני העברה אוטומטית ל-CRM שלך.
+          </p>
+        </div>
+        <div class="hero-stat-stack">
+          <div class="hero-stat-row">
+            <span>בלעדיות לכל ליד</span>
+            <strong>100% בלעדי</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>אימות טלפון</span>
+            <strong>SMS OTP חי</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>מהירות מסירה ל-CRM</span>
+            <strong>עד 2 שניות</strong>
+          </div>
+        </div>
       </section>
 
       <div id="app" data-page="partners"></div>

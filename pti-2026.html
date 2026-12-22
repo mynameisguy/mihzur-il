@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -43,10 +43,16 @@
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="./">
-          <div class="brand-mark">מ</div>
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 12.5L12 6L19.5 12.5" stroke="#6EF0B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M7 12.5V19H17V12.5" stroke="#F7F5EF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M10.2 19V14.8H13.8V19" stroke="#6EF0B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
           <div>
             <span class="brand-name">מיחזור</span>
-            <span class="brand-sub">בדיקת משכנתא וריבית חכמה 2026</span>
+            <span class="brand-sub">מחשבון משכנתא חכם לישראל 2026</span>
           </div>
         </a>
         <nav class="nav-tabs" aria-label="ניווט ראשי">
@@ -54,20 +60,42 @@
           <a class="nav-link active" href="./pti-2026.html">הוראת 1.10.26 (איחוד)</a>
           <a class="nav-link" href="./early-repayment-fee.html">עמלת פירעון מוקדם</a>
           <a class="nav-link" href="./payoff-report-guide.html">מדריך דוח סילוק</a>
-          <a class="nav-link" href="./partners.html">לשותפים</a>
         </nav>
+        <a class="header-cta" href="#calculator">בדקו כושר מימון</a>
       </div>
     </header>
 
     <main class="container">
-      <section class="hero">
-        <h1>מחשבון הוראת בנק ישראל 1.10.2026 (חוזר 2852)</h1>
-        <p>
-          החל מאוקטובר 2026 כל שקל בהחזר המשכנתא הקיים מוחק חצי שקל מכושר ההחזר להלוואה נוספת כנגד הנכס (איחוד הלוואות, שיפוץ או הלוואה לכל מטרה). הזינו 3 נתונים ובדקו תוך שניות מה הסכום המרבי שיאושר לכם היום.
-        </p>
+      <section class="hero-editorial hero-compact">
+        <div>
+          <span class="hero-kicker">הוראת הפיקוח על הבנקים • בתוקף מ-1 באוקטובר 2026 (חוזר 2852)</span>
+          <h1>האם הוראת בנק ישראל חתכה לכם מאות אלפי שקלים באיחוד הלוואות?</h1>
+          <p>
+            בשיטת החישוב החדשה כל שקל בהחזר המשכנתא הקיים מוחק חצי שקל מכושר ההחזר להלוואה נוספת כנגד הנכס. הזינו 3 מספרים ובדקו מיד מה התקרה שלכם היום.
+          </p>
+          <div class="hero-actions" style="margin-bottom:0;">
+            <a class="btn-hero-mint" href="#calculator">בדקו את התקרה החדשה שלכם ↓</a>
+          </div>
+        </div>
+        <div class="hero-stat-stack">
+          <div class="hero-stat-row">
+            <span>ירידה טיפוסית בכושר המימון</span>
+            <strong class="num">-₪455,000</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>תקרת יחס החזר כוללת (PTI)</span>
+            <strong class="num">50%</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>השפעה על מיחזור ללא תוספת</span>
+            <strong>אין פגיעה</strong>
+          </div>
+        </div>
       </section>
 
-      <div id="app" data-page="pti2026"></div>
+      <section id="calculator" aria-label="מחשבון הוראת 1.10.2026">
+        <div id="app" data-page="pti2026"></div>
+      </section>
 
       <article class="seo-section">
         <h2>הסבר פשוט: למה המעבר מהמכנה למונה חותך עד ₪455,000 בהלוואה?</h2>
@@ -104,6 +132,8 @@
         <div><strong>גילוי נאות:</strong> החישוב מבוסס על עקרונות חוזר 2852 של הפיקוח על הבנקים לצורכי הערכה בלבד ואינו מהווה ייעוץ משכנתאות או אישור בנקאי.</div>
         <div class="footer-links">
           <button type="button" class="inline-link" id="open-privacy-footer">מדיניות פרטיות (תיקון 13) ותנאי שימוש</button>
+          <span>•</span>
+          <a class="inline-link" href="./partners.html">לשותפים — יועצי משכנתאות וסוכנויות ביטוח</a>
           <span>•</span>
           <span>© 2026 מיחזור ישראל</span>
         </div>

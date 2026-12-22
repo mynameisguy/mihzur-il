@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -43,10 +43,16 @@
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="./">
-          <div class="brand-mark">מ</div>
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 12.5L12 6L19.5 12.5" stroke="#6EF0B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M7 12.5V19H17V12.5" stroke="#F7F5EF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M10.2 19V14.8H13.8V19" stroke="#6EF0B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
           <div>
             <span class="brand-name">מיחזור</span>
-            <span class="brand-sub">בדיקת משכנתא וריבית חכמה 2026</span>
+            <span class="brand-sub">מחשבון משכנתא חכם לישראל 2026</span>
           </div>
         </a>
         <nav class="nav-tabs" aria-label="ניווט ראשי">
@@ -54,20 +60,42 @@
           <a class="nav-link" href="./pti-2026.html">הוראת 1.10.26 (איחוד)</a>
           <a class="nav-link active" href="./early-repayment-fee.html">עמלת פירעון מוקדם</a>
           <a class="nav-link" href="./payoff-report-guide.html">מדריך דוח סילוק</a>
-          <a class="nav-link" href="./partners.html">לשותפים</a>
         </nav>
+        <a class="header-cta" href="#calculator">חשבו קנס יציאה</a>
       </div>
     </header>
 
     <main class="container">
-      <section class="hero">
-        <h1>מחשבון עמלת פירעון מוקדם (עמלת היוון) משכנתא 2026</h1>
-        <p>
-          חוששים מקנס יציאה לפני מחזור? בדקו אומדן מהיר של עמלת ההיוון למסלול שלכם כולל הנחת ותק סטטוטורית של 20%–30% וראו אם עדיין משתלם למחזר נטו.
-        </p>
+      <section class="hero-editorial hero-compact">
+        <div>
+          <span class="hero-kicker">צו הבנקאות (עמלות פירעון מוקדם) • חישוב מיידי</span>
+          <h1>מפחדים מקנס יציאה במשכנתא? בדקו אם העמלה היא בכלל ₪0</h1>
+          <p>
+            ברוב המקרים עמלת ההיוון נמוכה בהרבה ממה שחושבים — ובמסלול פריים היא תמיד ₪0. חשבו את הקנס המשוער למסלול שלכם כולל הנחת ותק אוטומטית של 20%–30%.
+          </p>
+          <div class="hero-actions" style="margin-bottom:0;">
+            <a class="btn-hero-mint" href="#calculator">בדקו את עמלת ההיוון עכשיו ↓</a>
+          </div>
+        </div>
+        <div class="hero-stat-stack">
+          <div class="hero-stat-row">
+            <span>מסלול פריים</span>
+            <strong class="num">₪0 עמלה</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>הנחת ותק אחרי 3 שנים</span>
+            <strong class="num">20% הנחה</strong>
+          </div>
+          <div class="hero-stat-row">
+            <span>הנחת ותק אחרי 5 שנים</span>
+            <strong class="num">30% הנחה</strong>
+          </div>
+        </div>
       </section>
 
-      <div id="app" data-page="early-fee"></div>
+      <section id="calculator" aria-label="מחשבון עמלת פירעון מוקדם">
+        <div id="app" data-page="early-fee"></div>
+      </section>
 
       <article class="seo-section">
         <h2>מתי משלמים עמלת היוון ומתי היא עומדת על ₪0?</h2>
@@ -88,6 +116,8 @@
         <div><strong>גילוי נאות:</strong> חישוב עמלת ההיוון הינו אומדן מתמטי בלבד ואינו מחליף דוח יתרות לסילוק רשמי מהבנק.</div>
         <div class="footer-links">
           <button type="button" class="inline-link" id="open-privacy-footer">מדיניות פרטיות (תיקון 13) ותנאי שימוש</button>
+          <span>•</span>
+          <a class="inline-link" href="./partners.html">לשותפים — יועצי משכנתאות וסוכנויות ביטוח</a>
           <span>•</span>
           <span>© 2026 מיחזור ישראל</span>
         </div>

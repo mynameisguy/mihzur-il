@@ -2,6 +2,7 @@ import './styles/design-system.css';
 import {
   analyzeBankOfIsraelOct2026Pti,
   analyzeRefinance,
+  estimateEarlyRepaymentFee,
   estimateInsuranceSavings,
   formatNis,
   normalizeIsraeliMobile,
@@ -10,12 +11,13 @@ import {
   type TrackType,
 } from './lib/mortgageEngine';
 import { extractTextFromLocalFile, parseBankStatementText } from './lib/statementParser';
+import { trackEvent } from './lib/analytics';
 
-type ActiveTab = 'refinance' | 'pti2026' | 'partners';
+type PageKind = 'refinance' | 'pti2026' | 'early-fee' | 'partners' | 'guide';
 type InputMode = 'quick' | 'tracks' | 'statement';
 
 interface AppState {
-  activeTab: ActiveTab;
+  page: PageKind;
   inputMode: InputMode;
   // Quick Mode Inputs
   quickBalance: number;
@@ -35,10 +37,15 @@ interface AppState {
   ptiExistingMortgage: number;
   ptiOtherLoans: number;
   ptiNewLoanYears: number;
+  // Early Fee Standalone Calculator Inputs
+  feeTrackType: TrackType;
+  feeBalance: number;
+  feeRatePct: number;
+  feeYearsLeft: number;
+  feeAgeYears: number;
   // Lead Funnel & OTP State
   leadName: string;
   leadPhone: string;
-  leadCity: string;
   optInInsurance: boolean;
   consentChecked: boolean;
   otpStage: 'idle' | 'sent' | 'verified';
@@ -58,9 +65,16 @@ interface AppState {
   showPrivacyModal: boolean;
 }
 
+const mountEl = document.getElementById('app');
+const initialPage = (mountEl?.dataset.page as PageKind) || 'refinance';
+const urlParams = new URLSearchParams(window.location.search);
+const initialModeParam = urlParams.get('mode');
+const initialMode: InputMode =
+  initialModeParam === 'tracks' || initialModeParam === 'statement' ? initialModeParam : 'quick';
+
 const state: AppState = {
-  activeTab: 'refinance',
-  inputMode: 'quick',
+  page: initialPage,
+  inputMode: initialMode,
   quickBalance: 1_150_000,
   quickRatePct: 5.55,
   quickYearsLeft: 22,
@@ -79,9 +93,13 @@ const state: AppState = {
   ptiExistingMortgage: 6_200,
   ptiOtherLoans: 2_500,
   ptiNewLoanYears: 20,
+  feeTrackType: 'kalatz',
+  feeBalance: 500_000,
+  feeRatePct: 5.5,
+  feeYearsLeft: 18,
+  feeAgeYears: 3,
   leadName: '',
   leadPhone: '',
-  leadCity: '',
   optInInsurance: true,
   consentChecked: false,
   otpStage: 'idle',
@@ -184,15 +202,12 @@ function renderSavingsChartSvg(currentYearly: number[], refiYearly: number[]): s
       })
       .join(' ');
 
-  const curPath = toPath(currentYearly);
-  const refPath = toPath(refiYearly);
-
   return `
     <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="גרף השוואת תשלום מצטבר">
       <line x1="${padL}" y1="${padT + innerH}" x2="${w - padR}" y2="${padT + innerH}" stroke="#d5ddd9" stroke-width="1" />
       <line x1="${padL}" y1="${padT + innerH * 0.5}" x2="${w - padR}" y2="${padT + innerH * 0.5}" stroke="#e7ecea" stroke-dasharray="4 4" stroke-width="1" />
-      <path d="${curPath}" fill="none" stroke="#b42318" stroke-width="2.6" stroke-linecap="round" />
-      <path d="${refPath}" fill="none" stroke="#0a6652" stroke-width="2.8" stroke-linecap="round" />
+      <path d="${toPath(currentYearly)}" fill="none" stroke="#b42318" stroke-width="2.6" stroke-linecap="round" />
+      <path d="${toPath(refiYearly)}" fill="none" stroke="#0a6652" stroke-width="2.8" stroke-linecap="round" />
       <text x="${padL}" y="${h - 6}" fill="#68798a" font-size="11">שנה 1</text>
       <text x="${w / 2}" y="${h - 6}" fill="#68798a" font-size="11" text-anchor="middle">שנה ${Math.ceil(points / 2)}</text>
       <text x="${w - padR}" y="${h - 6}" fill="#68798a" font-size="11" text-anchor="end">שנה ${points}</text>
@@ -208,20 +223,8 @@ function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function renderRefinanceView(): string {
+function renderRefinanceWidget(): string {
   return `
-    <section class="hero">
-      <h1>כמה כסף אתם מפסידים על המשכנתא הקיימת?</h1>
-      <p>
-        בדיקה אוטומטית ב-60 שניות שמחשבת חיסכון נטו במחזור (כולל עלות מדד נסתרת ועמלת פירעון מוקדם) + הוזלת ביטוח משכנתא — ללא הרשמה וללא העלאת מסמכים לשרת.
-      </p>
-      <div class="trust-strip">
-        <span class="trust-item"><span class="trust-check">✓</span> חינם לגמרי — ללא כרטיס אשראי</span>
-        <span class="trust-item"><span class="trust-check">✓</span> חישוב 100% בדפדפן (תיקון 13)</span>
-        <span class="trust-item"><span class="trust-check">✓</span> כולל עמלת היוון ואינפלציה צפויה</span>
-      </div>
-    </section>
-
     <div class="analyzer-grid">
       <div class="panel">
         <div class="panel-header">
@@ -271,14 +274,14 @@ function renderRefinanceView(): string {
               </select>
             </div>
             <div class="field-group">
-              <label class="field-label" for="quick-ins">תשלום ביטוח משכנתא חודשי (₪)</label>
+              <label class="field-label" for="quick-ins">ביטוח משכנתא חודשי (₪)</label>
               <input id="quick-ins" class="text-input num" type="number" min="0" max="1500" step="10" value="${state.quickInsuranceMonthly}" />
             </div>
           </div>
 
           <label class="checkbox-row">
             <input id="quick-cpi" type="checkbox" ${state.quickHasCpi ? 'checked' : ''} />
-            <span>כולל מסלול צמוד מדד (ק"צ / מ"צ) — מוסיף סימולציית מדד שנתית של <span class="num">${state.expectedInflationPct}%</span></span>
+            <span>כולל מסלול צמוד מדד (ק"צ / מ"צ) — מוסיף סימולציית אינפלציה שנתית של <span class="num">${state.expectedInflationPct}%</span></span>
           </label>
         `
             : state.inputMode === 'tracks'
@@ -290,10 +293,7 @@ function renderRefinanceView(): string {
               <div class="track-row" data-track-idx="${idx}">
                 <select class="select-input track-type" data-idx="${idx}">
                   ${Object.values(TRACK_METADATA)
-                    .map(
-                      (m) =>
-                        `<option value="${m.code}" ${t.type === m.code ? 'selected' : ''}>${m.shortHe}</option>`
-                    )
+                    .map((m) => `<option value="${m.code}" ${t.type === m.code ? 'selected' : ''}>${m.shortHe}</option>`)
                     .join('')}
                 </select>
                 <input class="text-input num track-balance" data-idx="${idx}" type="number" min="10000" step="10000" value="${t.balance}" aria-label="יתרה בשח" placeholder="יתרה ₪" />
@@ -315,6 +315,7 @@ function renderRefinanceView(): string {
           <div class="dropzone">
             <p><strong>100% פרטיות בדפדפן:</strong> העלו קובץ דוח יתרות לסילוק (.txt/.pdf) או הדביקו שורות מהאזור האישי של הבנק. הקובץ <strong>אינו נשלח לשרת</strong>.</p>
             <input id="statement-file" type="file" accept=".txt,.csv,.pdf" />
+            <div style="margin-top:8px;"><a href="./payoff-report-guide.html" class="inline-link" style="font-size:13px;">איך להוציא דוח יתרות לסילוק מהבנק שלך? (מדריך מהיר)</a></div>
           </div>
           <div class="field-group">
             <label class="field-label" for="statement-text">או הדביקו כאן את שורות המסלולים מהדוח:</label>
@@ -346,80 +347,71 @@ function renderRefinanceResultsInner(): string {
   const insurance = estimateInsuranceSavings(
     analysis.totalBalance,
     state.quickInsuranceMonthly,
-    Math.round(
-      tracks.reduce((sum, t) => sum + t.remainingMonths, 0) / Math.max(1, tracks.length) / 12
-    )
+    Math.round(tracks.reduce((sum, t) => sum + t.remainingMonths, 0) / Math.max(1, tracks.length) / 12)
   );
   const combinedLifetimeSavings = Math.max(0, analysis.netLifetimeSavings) + insurance.lifetimeSavings;
   const shareText = encodeURIComponent(
-    `בדקתי עכשיו את המשכנתא שלי במשכנתא-צ׳ק (100% חינם ובדפדפן) — יצא פוטנציאל חיסכון משוער של ${formatNis(combinedLifetimeSavings)}. שווה לבדוק: ${window.location.origin}`
+    `בדקתי עכשיו את המשכנתא שלי באתר מיחזור (100% חינם ובדפדפן) — יצא פוטנציאל חיסכון משוער של ${formatNis(combinedLifetimeSavings)}. שווה לבדוק: ${window.location.href}`
   );
 
   return `
-        <div class="verdict-banner ${analysis.verdict}">
-          <div class="verdict-label">${analysis.verdictLabelHe}</div>
-          <div class="verdict-hero-num">
-            ${analysis.netLifetimeSavings > 0 ? `חיסכון משוער של <span class="num">${formatNis(analysis.netLifetimeSavings)}</span>` : 'התמהיל הנוכחי קרוב לשוק'}
-          </div>
-          <div class="verdict-sub">
-            נטו לאחר עמלת פירעון מוקדם משוערת (<span class="num">${formatNis(analysis.estimatedEarlyFee)}</span>) ועלויות מחזור (<span class="num">${formatNis(analysis.estimatedClosingCosts)}</span>).
-            ${insurance.lifetimeSavings > 0 ? ` בתוספת ביטוח משכנתא: <strong class="num">${formatNis(combinedLifetimeSavings)}</strong>.` : ''}
-          </div>
-        </div>
+    <div class="verdict-banner ${analysis.verdict}">
+      <div class="verdict-label">${analysis.verdictLabelHe}</div>
+      <div class="verdict-hero-num">
+        ${analysis.netLifetimeSavings > 0 ? `חיסכון משוער של <span class="num">${formatNis(analysis.netLifetimeSavings)}</span>` : 'התמהיל הנוכחי קרוב לשוק'}
+      </div>
+      <div class="verdict-sub">
+        נטו לאחר עמלת פירעון מוקדם משוערת (<span class="num">${formatNis(analysis.estimatedEarlyFee)}</span>) ועלויות מחזור (<span class="num">${formatNis(analysis.estimatedClosingCosts)}</span>).
+        ${insurance.lifetimeSavings > 0 ? ` בתוספת ביטוח משכנתא: <strong class="num">${formatNis(combinedLifetimeSavings)}</strong>.` : ''}
+      </div>
+    </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-box">
-            <div class="kpi-title">חיסכון חודשי ממוצע</div>
-            <div class="kpi-val num">${analysis.monthlySavings > 0 ? formatNis(analysis.monthlySavings) : '₪0'}</div>
-            <div class="kpi-note">החזר ראשון משוער: <span class="num">${formatNis(analysis.newFirstMonthPayment)}</span></div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-title">נקודת איזון למחזור</div>
-            <div class="kpi-val">${analysis.breakEvenMonths ? `<span class="num">${analysis.breakEvenMonths}</span> חודשים` : 'לא רלוונטי'}</div>
-            <div class="kpi-note">ריבית משוקללת: <span class="num">${analysis.weightedCurrentRatePct}%</span> ← <span class="num">${analysis.weightedNewRatePct}%</span></div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-title">עלות מדד נסתרת (קיים)</div>
-            <div class="kpi-val num">${formatNis(analysis.currentSchedule.cpiExtraCost)}</div>
-            <div class="kpi-note">חשיפה למדד: <span class="num">${analysis.cpiExposureSharePct}%</span> מהתיק</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-title">חיסכון בביטוח משכנתא</div>
-            <div class="kpi-val num">${formatNis(insurance.monthlySavings)} / חודש</div>
-            <div class="kpi-note">כ-<span class="num">${formatNis(insurance.lifetimeSavings)}</span> לאורך התקופה</div>
-          </div>
-        </div>
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-title">חיסכון חודשי ממוצע</div>
+        <div class="kpi-val num">${analysis.monthlySavings > 0 ? formatNis(analysis.monthlySavings) : '₪0'}</div>
+        <div class="kpi-note">החזר ראשון משוער: <span class="num">${formatNis(analysis.newFirstMonthPayment)}</span></div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">נקודת איזון למחזור</div>
+        <div class="kpi-val">${analysis.breakEvenMonths ? `<span class="num">${analysis.breakEvenMonths}</span> חודשים` : 'לא רלוונטי'}</div>
+        <div class="kpi-note">ריבית משוקללת: <span class="num">${analysis.weightedCurrentRatePct}%</span> ← <span class="num">${analysis.weightedNewRatePct}%</span></div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">עלות מדד נסתרת (קיים)</div>
+        <div class="kpi-val num">${formatNis(analysis.currentSchedule.cpiExtraCost)}</div>
+        <div class="kpi-note">חשיפה למדד: <span class="num">${analysis.cpiExposureSharePct}%</span> מהתיק</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">חיסכון בביטוח משכנתא</div>
+        <div class="kpi-val num">${formatNis(insurance.monthlySavings)} / חודש</div>
+        <div class="kpi-note">כ-<span class="num">${formatNis(insurance.lifetimeSavings)}</span> לאורך התקופה</div>
+      </div>
+    </div>
 
-        <div class="chart-wrap">
-          <div class="chart-header">
-            <span>עלות מצטברת לאורך שנות המשכנתא</span>
-            <div class="chart-legend">
-              <span><span class="legend-dot" style="background:#b42318"></span>תמהיל קיים</span>
-              <span><span class="legend-dot" style="background:#0a6652"></span>תמהיל ממוחזר (אומדן)</span>
-            </div>
-          </div>
-          ${renderSavingsChartSvg(analysis.currentSchedule.yearlyCumulativePaid, analysis.refinanceSchedule.yearlyCumulativePaid)}
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <span>עלות מצטברת לאורך שנות המשכנתא</span>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#b42318"></span>תמהיל קיים</span>
+          <span><span class="legend-dot" style="background:#0a6652"></span>תמהיל ממוחזר (אומדן)</span>
         </div>
+      </div>
+      ${renderSavingsChartSvg(analysis.currentSchedule.yearlyCumulativePaid, analysis.refinanceSchedule.yearlyCumulativePaid)}
+    </div>
 
-        ${renderLeadCaptureCard('mortgage', analysis.totalBalance, Math.max(0, analysis.netLifetimeSavings), Math.max(0, analysis.monthlySavings), analysis.leadGrade)}
+    ${renderLeadCaptureCard('mortgage', analysis.totalBalance, Math.max(0, analysis.netLifetimeSavings), Math.max(0, analysis.monthlySavings), analysis.leadGrade)}
 
-        <div class="share-row">
-          <a class="btn btn-secondary" style="text-decoration:none; font-size:13.5px; padding:9px 14px;" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener noreferrer">
-            שתפו את הבדיקה בוואטסאפ
-          </a>
-        </div>
+    <div class="share-row">
+      <a id="wa-share-btn" class="btn btn-secondary" style="text-decoration:none; font-size:13.5px; padding:9px 14px;" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener noreferrer">
+        שתפו את הבדיקה בוואטסאפ
+      </a>
+    </div>
   `;
 }
 
-function renderPti2026View(): string {
+function renderPtiWidget(): string {
   return `
-    <section class="hero">
-      <h1>מחשבון הוראת בנק ישראל 1.10.2026 (חוזר 2852)</h1>
-      <p>
-        מאוקטובר 2026 כל שקל בהחזר המשכנתא הקיים מוחק חצי שקל מכושר ההחזר להלוואה נוספת כנגד הנכס (איחוד הלוואות / שיפוץ / לכל מטרה). בדקו תוך שניות כמה אשראי תוכלו לקבל היום.
-      </p>
-    </section>
-
     <div class="analyzer-grid">
       <div class="panel">
         <div class="panel-header">
@@ -479,38 +471,142 @@ function renderPtiResultsInner(): string {
   const grade = pti.newMaxNewLoan >= 150000 || state.ptiExistingMortgage >= 4500 ? 'A' : 'B';
 
   return `
-        <div class="verdict-banner ${pti.impactSeverity === 'severe' ? 'severe' : pti.impactSeverity === 'moderate' ? 'medium' : 'high'}">
-          <div class="verdict-label">השפעת הוראת 1.10.2026 על כושר המימון שלך</div>
-          <div class="verdict-hero-num">
-            ירידה של <span class="num">${formatNis(pti.loanCapacityDrop)}</span> בסכום המרבי
-          </div>
-          <div class="verdict-sub">${pti.summaryHe}</div>
+    <div class="verdict-banner ${pti.impactSeverity === 'severe' ? 'severe' : pti.impactSeverity === 'moderate' ? 'medium' : 'high'}">
+      <div class="verdict-label">השפעת הוראת 1.10.2026 על כושר המימון שלך</div>
+      <div class="verdict-hero-num">
+        ירידה של <span class="num">${formatNis(pti.loanCapacityDrop)}</span> בסכום המרבי
+      </div>
+      <div class="verdict-sub">${pti.summaryHe}</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-title">סכום הלוואה מרבי לפני 1.10.26</div>
+        <div class="kpi-val num">${formatNis(pti.oldMaxNewLoan)}</div>
+        <div class="kpi-note">החזר פנוי ישן: <span class="num">${formatNis(pti.oldMaxNewPayment)}</span>/חודש</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">סכום הלוואה מרבי מהיום (2026)</div>
+        <div class="kpi-val num" style="color:var(--brand-primary)">${formatNis(pti.newMaxNewLoan)}</div>
+        <div class="kpi-note">החזר פנוי חדש: <span class="num">${formatNis(pti.newMaxNewPayment)}</span>/חודש</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">שחיקה חודשית בכושר החזר</div>
+        <div class="kpi-val num">-${formatNis(pti.monthlyCapacityDrop)}</div>
+        <div class="kpi-note">נוסחה: 50% מההחזר הקיים</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">משקל משכנתא מההכנסה נטו</div>
+        <div class="kpi-val num">${pti.currentMortgageToIncomePct}%</div>
+        <div class="kpi-note">תקרה רגולטורית כוללת: 50%</div>
+      </div>
+    </div>
+
+    ${renderLeadCaptureCard('consolidation', estBalance, pti.loanCapacityDrop, pti.monthlyCapacityDrop, grade)}
+  `;
+}
+
+function renderEarlyFeeWidget(): string {
+  return `
+    <div class="analyzer-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">פרטי המסלול לחישוב עמלת היוון</h2>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-box">
-            <div class="kpi-title">סכום הלוואה מרבי לפני 1.10.26</div>
-            <div class="kpi-val num">${formatNis(pti.oldMaxNewLoan)}</div>
-            <div class="kpi-note">החזר פנוי ישן: <span class="num">${formatNis(pti.oldMaxNewPayment)}</span>/חודש</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-title">סכום הלוואה מרבי מהיום (2026)</div>
-            <div class="kpi-val num" style="color:var(--brand-primary)">${formatNis(pti.newMaxNewLoan)}</div>
-            <div class="kpi-note">החזר פנוי חדש: <span class="num">${formatNis(pti.newMaxNewPayment)}</span>/חודש</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-title">שחיקה חודשית בכושר החזר</div>
-            <div class="kpi-val num">-${formatNis(pti.monthlyCapacityDrop)}</div>
-            <div class="kpi-note">נוסחה: 50% מההחזר הקיים</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-title">משקל משכנתא מההכנסה נטו</div>
-            <div class="kpi-val num">${pti.currentMortgageToIncomePct}%</div>
-            <div class="kpi-note">תקרה רגולטורית כוללת: 50%</div>
-          </div>
+        <div class="field-group">
+          <label class="field-label" for="fee-type">סוג המסלול</label>
+          <select id="fee-type" class="select-input">
+            ${Object.values(TRACK_METADATA)
+              .map((m) => `<option value="${m.code}" ${state.feeTrackType === m.code ? 'selected' : ''}>${m.labelHe}</option>`)
+              .join('')}
+          </select>
         </div>
 
-        ${renderLeadCaptureCard('consolidation', estBalance, pti.loanCapacityDrop, pti.monthlyCapacityDrop, grade)}
+        <div class="field-group">
+          <div class="field-label-row">
+            <label class="field-label" for="fee-balance">יתרת הקרן במסלול</label>
+            <span id="val-fee-balance" class="field-value num">${formatNis(state.feeBalance)}</span>
+          </div>
+          <input id="fee-balance" type="range" min="100000" max="2000000" step="25000" value="${state.feeBalance}" />
+        </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <label class="field-label" for="fee-rate">הריבית במסלול שלך כיום</label>
+            <span id="val-fee-rate" class="field-value num">${state.feeRatePct.toFixed(2)}%</span>
+          </div>
+          <input id="fee-rate" type="range" min="2.0" max="7.5" step="0.05" value="${state.feeRatePct}" />
+        </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <label class="field-label" for="fee-years">שנים נותרות במסלול</label>
+            <span id="val-fee-years" class="field-value num">${state.feeYearsLeft} שנים</span>
+          </div>
+          <input id="fee-years" type="range" min="2" max="30" step="1" value="${state.feeYearsLeft}" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fee-age">ותק המשכנתא (לקביעת הנחת צו בנק ישראל)</label>
+          <select id="fee-age" class="select-input">
+            <option value="1" ${state.feeAgeYears === 1 ? 'selected' : ''}>פחות מ-3 שנים (0% הנחה)</option>
+            <option value="3" ${state.feeAgeYears === 3 ? 'selected' : ''}>3 עד 5 שנים (20% הנחה)</option>
+            <option value="5" ${state.feeAgeYears === 5 ? 'selected' : ''}>מעל 5 שנים (30% הנחה)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel" id="results-panel">
+        ${renderEarlyFeeResultsInner()}
+      </div>
+    </div>
+  `;
+}
+
+function renderEarlyFeeResultsInner(): string {
+  const track: MortgageTrack = {
+    id: 'fee-1',
+    type: state.feeTrackType,
+    balance: state.feeBalance,
+    annualRatePct: state.feeRatePct,
+    remainingMonths: state.feeYearsLeft * 12,
+    yearsSinceOrigination: state.feeAgeYears,
+  };
+  const fee = estimateEarlyRepaymentFee(track);
+  const meta = TRACK_METADATA[state.feeTrackType];
+  const discountPct = state.feeAgeYears >= 5 ? 30 : state.feeAgeYears >= 3 ? 20 : 0;
+  const refiAnalysis = analyzeRefinance([track], state.expectedInflationPct);
+
+  return `
+    <div class="verdict-banner ${fee === 0 ? 'high' : fee < 15000 ? 'medium' : 'severe'}">
+      <div class="verdict-label">אומדן עמלת פירעון מוקדם (היוון) למסלול</div>
+      <div class="verdict-hero-num num">${formatNis(fee)}</div>
+      <div class="verdict-sub">
+        ${
+          !meta.hasEarlyRepaymentFee
+            ? 'מסלול פריים פטור מעמלת היוון בכל עת!'
+            : fee === 0
+            ? `הריבית שלך נמוכה או שווה לריבית הממוצעת בשוק (${meta.benchmark2026RatePct}%), ולכן אין קנס היוון.`
+            : `כולל הנחת ותק סטטוטורית של ${discountPct}% מול ריבית ממוצעת משוערת של ${meta.benchmark2026RatePct}%.`
+        }
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-title">ריבית ממוצעת משוערת (2026)</div>
+        <div class="kpi-val num">${meta.benchmark2026RatePct}%</div>
+        <div class="kpi-note">${meta.shortHe}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-title">חיסכון נטו לאחר העמלה</div>
+        <div class="kpi-val num">${refiAnalysis.netLifetimeSavings > 0 ? formatNis(refiAnalysis.netLifetimeSavings) : '₪0'}</div>
+        <div class="kpi-note">${refiAnalysis.netLifetimeSavings > 15000 ? 'משתלם למחזר למרות העמלה' : 'בדקו מול דוח יתרות רשמי'}</div>
+      </div>
+    </div>
+
+    ${renderLeadCaptureCard('mortgage', state.feeBalance, Math.max(0, refiAnalysis.netLifetimeSavings), Math.max(0, refiAnalysis.monthlySavings), refiAnalysis.leadGrade)}
   `;
 }
 
@@ -590,10 +686,10 @@ function renderLeadCaptureCard(
   `;
 }
 
-function renderPartnersView(): string {
+function renderPartnersWidget(): string {
   const samplePayload = JSON.stringify(
     {
-      lead_id: 'mc_9f82a1c4',
+      lead_id: 'mz_9f82a1c4',
       grade: 'A',
       vertical: 'mortgage',
       otp_verified: true,
@@ -614,13 +710,6 @@ function renderPartnersView(): string {
   );
 
   return `
-    <section class="hero">
-      <h1>לידים בלעדיים ומאומתי SMS ליועצי משכנתאות וסוכנויות ביטוח</h1>
-      <p>
-        אפס לידים קרים או מספרים שגויים. כל פונה חישב בפועל יתרת משכנתא, עמלת פירעון מוקדם וחיסכון צפוי — ועבר אימות קוד SMS בזמן אמת לפני העברה אוטומטית ל-CRM שלך.
-      </p>
-    </section>
-
     <div class="partners-grid">
       <div class="panel">
         <h2 class="panel-title">מפרט הלידים וחבילות פיילוט (CPL)</h2>
@@ -656,7 +745,7 @@ function renderPartnersView(): string {
       </div>
 
       <div class="panel">
-        <h2 class="panel-title">הצטרפות לפיילוט אוטומטי (5 לידים ראשונים ללא עלות)</h2>
+        <h2 class="panel-title">הצטרפות לפיילוט (5 לידים ראשונים ללא עלות)</h2>
         <p style="font-size:14px; color:var(--ink-secondary); margin-top:6px;">
           מתאים ליועצי משכנתאות, חברות ייעוץ וסוכנויות ביטוח בעלי רישיון בלבד. חיבור מהיר ל-Webhook, מייל או CRM עם בקרת כפילויות ל-90 יום.
         </p>
@@ -721,8 +810,8 @@ function renderPrivacyModal(): string {
         <div style="font-size:14px; color:var(--ink-secondary); display:flex; flex-direction:column; gap:10px;">
           <p><strong>1. אינו מהווה ייעוץ מקצועי:</strong> החישובים באתר מבוססים על נוסחאות שפיצר, אומדני שוק והוראות בנק ישראל לצורכי הערכה כללית בלבד, ואינם מהווים ייעוץ משכנתאות, ייעוץ ביטוחי, ייעוץ השקעות, ייעוץ מס או ייעוץ משפטי.</p>
           <p><strong>2. פרטיות בעיצוב (ללא שמירת מסמכי בנק):</strong> כל שימוש במחשבונים או ניתוח דוח יתרות לסילוק מתבצע מקומית בדפדפן שלך בלבד. איננו מעלים או שומרים דוחות בנקאיים בשרת.</p>
-          <p><strong>3. איסוף ומסירת מידע בהסכמה מפורשת (תיקון 13 לחוק הגנת הפרטיות):</strong> רק אם תבחר/י להשאיר פרטי קשר ולאמת טלפון ב-SMS, הפרטים (שם, טלפון, ונתוני הסימולציה הכלליים) יועברו באופן בלעדי ליועץ משכנתאות מורשה — ולסוכנות ביטוח מורשית רק אם סימנת זאת — לשם חזרה אליך עם הצעה. אינך מחויב/ת למסור מידע על פי חוק, והשימוש במחשבון פתוח בחינם ללא מסירת פרטים.</p>
-          <p><strong>4. זכויות עיון, תיקון ומחיקה:</strong> באפשרותך לבקש עיון במידע שנשמר אודותיך או מחיקתו בכל עת באמצעות פנייה לכתובת: <code>privacy@mashkanta-check.co.il</code> (גרסת מדיניות: <code>2026-12-v1-amendment13</code>).</p>
+          <p><strong>3. איסוף ומסירת מידע בהסכמה מפורשת (תיקון 13 לחוק הגנת הפרטיות):</strong> רק אם תבחר/י להשאיר פרטי קשר ולאמת טלפון ב-SMS, הפרטים יועברו באופן בלעדי ליועץ משכנתאות מורשה — ולסוכנות ביטוח מורשית רק אם סימנת זאת — לשם חזרה אליך עם הצעה. השימוש במחשבון פתוח בחינם ללא מסירת פרטים.</p>
+          <p><strong>4. זכויות עיון, תיקון ומחיקה:</strong> ניתן לבקש עיון או מחיקה בכל עת דרך <code>privacy@mihzur.co.il</code> (גרסת מדיניות: <code>2026-12-v1-amendment13</code>).</p>
         </div>
       </div>
     </div>
@@ -733,47 +822,17 @@ function render(): void {
   const root = document.getElementById('app');
   if (!root) return;
 
-  root.innerHTML = `
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" href="#top" id="brand-home">
-          <div class="brand-mark">מ</div>
-          <div>
-            <span class="brand-name">משכנתא-צ׳ק</span>
-            <span class="brand-sub">בדיקת חיסכון אוטומטית 2026</span>
-          </div>
-        </a>
-        <nav class="nav-tabs" aria-label="ניווט ראשי">
-          <button type="button" class="nav-tab ${state.activeTab === 'refinance' ? 'active' : ''}" data-tab="refinance">בדיקת מחזור וביטוח</button>
-          <button type="button" class="nav-tab ${state.activeTab === 'pti2026' ? 'active' : ''}" data-tab="pti2026">הוראת 1.10.26 (איחוד)</button>
-          <button type="button" class="nav-tab ${state.activeTab === 'partners' ? 'active' : ''}" data-tab="partners">לשותפים ויועצים</button>
-        </nav>
-      </div>
-    </header>
-
-    <main class="container" id="top">
-      ${
-        state.activeTab === 'refinance'
-          ? renderRefinanceView()
-          : state.activeTab === 'pti2026'
-          ? renderPti2026View()
-          : renderPartnersView()
-      }
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <div><strong>גילוי נאות:</strong> אתר משכנתא-צ׳ק מספק כלי חישוב אוטומטיים להערכה בלבד ואינו מעניק ייעוץ משכנתאות, ביטוחי, פיננסי או משפטי. התוצאות עשויות להשתנות בהתאם לתנאי הבנקים ונתוני הלווה.</div>
-        <div class="footer-links">
-          <button type="button" class="inline-link" id="open-privacy-footer">מדיניות פרטיות (תיקון 13) ותנאי שימוש</button>
-          <span>•</span>
-          <span>© 2026 משכנתא-צ׳ק ישראל</span>
-        </div>
-      </div>
-    </footer>
-
-    ${renderPrivacyModal()}
-  `;
+  if (state.page === 'refinance') {
+    root.innerHTML = renderRefinanceWidget() + renderPrivacyModal();
+  } else if (state.page === 'pti2026') {
+    root.innerHTML = renderPtiWidget() + renderPrivacyModal();
+  } else if (state.page === 'early-fee') {
+    root.innerHTML = renderEarlyFeeWidget() + renderPrivacyModal();
+  } else if (state.page === 'partners') {
+    root.innerHTML = renderPartnersWidget() + renderPrivacyModal();
+  } else {
+    root.innerHTML = renderPrivacyModal();
+  }
 
   bindEvents();
 }
@@ -782,23 +841,24 @@ async function handleSendOtp(): Promise<void> {
   const normalized = normalizeIsraeliMobile(state.leadPhone);
   if (state.leadName.trim().length < 2) {
     state.leadStatus = { type: 'error', text: 'נא להזין שם מלא.' };
-    render();
+    updateResultsPanelInPlace();
     return;
   }
   if (!normalized) {
     state.leadStatus = { type: 'error', text: 'נא להזין מספר נייד ישראלי תקין (למשל 054-1234567).' };
-    render();
+    updateResultsPanelInPlace();
     return;
   }
   if (!state.consentChecked) {
     state.leadStatus = { type: 'error', text: 'יש לסמן אישור למדיניות הפרטיות (תיקון 13) לפני שליחה.' };
-    render();
+    updateResultsPanelInPlace();
     return;
   }
 
+  trackEvent('otp_send_attempt', { page: state.page, insuranceOptIn: state.optInInsurance });
   state.submitting = true;
   state.leadStatus = null;
-  render();
+  updateResultsPanelInPlace();
 
   try {
     const res = await fetch('/api/otp', {
@@ -815,13 +875,12 @@ async function handleSendOtp(): Promise<void> {
       throw new Error('api_unavailable');
     }
   } catch {
-    // Graceful local-preview sandbox fallback when Cloudflare Worker backend isn't attached
     state.otpStage = 'sent';
     state.sandboxCodeHint = '482910';
-    state.leadStatus = { type: 'success', text: 'קוד אימות נוצר (מצב תצוגה מקומית).' };
+    state.leadStatus = { type: 'success', text: 'קוד אימות נוצר (מצב הדגמה עד חיבור שער SMS).' };
   } finally {
     state.submitting = false;
-    render();
+    updateResultsPanelInPlace();
   }
 }
 
@@ -830,13 +889,13 @@ async function handleVerifyAndSubmitLead(): Promise<void> {
   const normalized = normalizeIsraeliMobile(state.leadPhone);
   if (!normalized || state.otpCode.trim().length < 4) {
     state.leadStatus = { type: 'error', text: 'נא להזין את קוד האימות בן 6 הספרות.' };
-    render();
+    updateResultsPanelInPlace();
     return;
   }
 
   state.submitting = true;
   state.leadStatus = null;
-  render();
+  updateResultsPanelInPlace();
 
   const { utmSource, utmCampaign } = getUtmParams();
   const payload = {
@@ -864,6 +923,7 @@ async function handleVerifyAndSubmitLead(): Promise<void> {
     if (res.ok) {
       state.otpStage = 'verified';
       state.leadStatus = null;
+      trackEvent('lead_verified', { vertical: payload.vertical, grade: payload.grade });
     } else if (res.status === 400 || res.status === 401 || res.status === 409) {
       const err = (await res.json().catch(() => ({ error: 'קוד שגוי או פנייה כפולה' }))) as { error?: string };
       state.leadStatus = { type: 'error', text: err.error || 'אימות הקוד נכשל, נסו שוב.' };
@@ -871,16 +931,16 @@ async function handleVerifyAndSubmitLead(): Promise<void> {
       throw new Error('api_unavailable');
     }
   } catch {
-    // Local demo verification
     if (state.sandboxCodeHint && state.otpCode.trim() === state.sandboxCodeHint) {
       state.otpStage = 'verified';
       state.leadStatus = null;
+      trackEvent('lead_verified_sandbox', { vertical: payload.vertical, grade: payload.grade });
     } else {
-      state.leadStatus = { type: 'error', text: 'קוד אימות שגוי במצב הדגמה מקומי.' };
+      state.leadStatus = { type: 'error', text: 'קוד אימות שגוי במצב הדגמה.' };
     }
   } finally {
     state.submitting = false;
-    render();
+    updateResultsPanelInPlace();
   }
 }
 
@@ -906,9 +966,10 @@ async function handlePartnerSubmit(): Promise<void> {
     });
     if (!res.ok) throw new Error('fallback');
   } catch {
-    // Local sandbox confirmation
+    // Graceful static fallback
   }
 
+  trackEvent('partner_inquiry_submitted', { license: state.partnerLicense });
   state.partnerStatus = {
     type: 'success',
     text: 'הבקשה נקלטה! נשלח אליך אוטומטית קישור להגדרת Webhook וחבילת 5 לידים ראשונים ללא עלות.',
@@ -938,6 +999,10 @@ function bindLeadEvents(): void {
   const verifyOtpBtn = document.getElementById('verify-otp-btn');
   if (verifyOtpBtn) verifyOtpBtn.onclick = handleVerifyAndSubmitLead;
 
+  document.getElementById('wa-share-btn')?.addEventListener('click', () => {
+    trackEvent('whatsapp_share_click', { page: state.page });
+  });
+
   document.getElementById('open-privacy-inline')?.addEventListener('click', () => {
     state.showPrivacyModal = true;
     render();
@@ -947,26 +1012,21 @@ function bindLeadEvents(): void {
 function updateResultsPanelInPlace(): void {
   const panel = document.getElementById('results-panel');
   if (!panel) return;
-  if (state.activeTab === 'refinance') {
+  if (state.page === 'refinance') {
     panel.innerHTML = renderRefinanceResultsInner();
-  } else if (state.activeTab === 'pti2026') {
+  } else if (state.page === 'pti2026') {
     panel.innerHTML = renderPtiResultsInner();
+  } else if (state.page === 'early-fee') {
+    panel.innerHTML = renderEarlyFeeResultsInner();
   }
   bindLeadEvents();
 }
 
 function bindEvents(): void {
-  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((btn) => {
-    btn.onclick = () => {
-      state.activeTab = btn.dataset.tab as ActiveTab;
-      state.leadStatus = null;
-      render();
-    };
-  });
-
   document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
     btn.onclick = () => {
       state.inputMode = btn.dataset.mode as InputMode;
+      trackEvent('input_mode_switch', { mode: state.inputMode });
       render();
     };
   });
@@ -990,6 +1050,15 @@ function bindEvents(): void {
   bindRange('pti-existing', (v) => (state.ptiExistingMortgage = v), (v) => formatNis(v));
   bindRange('pti-other', (v) => (state.ptiOtherLoans = v), (v) => formatNis(v));
   bindRange('pti-years', (v) => (state.ptiNewLoanYears = v), (v) => `${v} שנים`);
+  bindRange('fee-balance', (v) => (state.feeBalance = v), (v) => formatNis(v));
+  bindRange('fee-rate', (v) => (state.feeRatePct = v), (v) => `${v.toFixed(2)}%`);
+  bindRange('fee-years', (v) => (state.feeYearsLeft = v), (v) => `${v} שנים`);
+
+  const feeType = document.getElementById('fee-type') as HTMLSelectElement | null;
+  if (feeType) feeType.onchange = () => { state.feeTrackType = feeType.value as TrackType; updateResultsPanelInPlace(); };
+
+  const feeAge = document.getElementById('fee-age') as HTMLSelectElement | null;
+  if (feeAge) feeAge.onchange = () => { state.feeAgeYears = Number(feeAge.value); updateResultsPanelInPlace(); };
 
   const quickAge = document.getElementById('quick-age') as HTMLSelectElement | null;
   if (quickAge) quickAge.onchange = () => { state.quickYearsSinceStart = Number(quickAge.value); updateResultsPanelInPlace(); };
@@ -1003,31 +1072,17 @@ function bindEvents(): void {
   const quickCpi = document.getElementById('quick-cpi') as HTMLInputElement | null;
   if (quickCpi) quickCpi.onchange = () => { state.quickHasCpi = quickCpi.checked; updateResultsPanelInPlace(); };
 
-  // Multi-track controls
   document.querySelectorAll<HTMLSelectElement>('.track-type').forEach((el) => {
-    el.onchange = () => {
-      const idx = Number(el.dataset.idx);
-      state.tracks[idx].type = el.value as TrackType;
-      updateResultsPanelInPlace();
-    };
+    el.onchange = () => { state.tracks[Number(el.dataset.idx)].type = el.value as TrackType; updateResultsPanelInPlace(); };
   });
   document.querySelectorAll<HTMLInputElement>('.track-balance').forEach((el) => {
-    el.oninput = () => {
-      state.tracks[Number(el.dataset.idx)].balance = Number(el.value) || 0;
-      updateResultsPanelInPlace();
-    };
+    el.oninput = () => { state.tracks[Number(el.dataset.idx)].balance = Number(el.value) || 0; updateResultsPanelInPlace(); };
   });
   document.querySelectorAll<HTMLInputElement>('.track-rate').forEach((el) => {
-    el.oninput = () => {
-      state.tracks[Number(el.dataset.idx)].annualRatePct = Number(el.value) || 0;
-      updateResultsPanelInPlace();
-    };
+    el.oninput = () => { state.tracks[Number(el.dataset.idx)].annualRatePct = Number(el.value) || 0; updateResultsPanelInPlace(); };
   });
   document.querySelectorAll<HTMLInputElement>('.track-years').forEach((el) => {
-    el.oninput = () => {
-      state.tracks[Number(el.dataset.idx)].remainingMonths = Math.max(12, (Number(el.value) || 1) * 12);
-      updateResultsPanelInPlace();
-    };
+    el.oninput = () => { state.tracks[Number(el.dataset.idx)].remainingMonths = Math.max(12, (Number(el.value) || 1) * 12); updateResultsPanelInPlace(); };
   });
   document.querySelectorAll<HTMLButtonElement>('.remove-track').forEach((el) => {
     el.onclick = () => {
@@ -1036,22 +1091,11 @@ function bindEvents(): void {
       render();
     };
   });
-  const addTrackBtn = document.getElementById('add-track-btn');
-  if (addTrackBtn) {
-    addTrackBtn.onclick = () => {
-      state.tracks.push({
-        id: `t-${Date.now()}`,
-        type: 'malatz',
-        balance: 250_000,
-        annualRatePct: 5.2,
-        remainingMonths: 240,
-        yearsSinceOrigination: 2,
-      });
-      render();
-    };
-  }
+  document.getElementById('add-track-btn')?.addEventListener('click', () => {
+    state.tracks.push({ id: `t-${Date.now()}`, type: 'malatz', balance: 250_000, annualRatePct: 5.2, remainingMonths: 240, yearsSinceOrigination: 2 });
+    render();
+  });
 
-  // Statement parser controls
   const stText = document.getElementById('statement-text') as HTMLTextAreaElement | null;
   if (stText) stText.oninput = () => { state.statementText = stText.value; };
 
@@ -1066,6 +1110,7 @@ function bindEvents(): void {
         state.tracks = parsed.tracks;
         state.inputMode = 'tracks';
         state.statementMessage = `זוהו ${parsed.tracks.length} מסלולים בהצלחה!`;
+        trackEvent('statement_parsed', { tracks: parsed.tracks.length });
       } else {
         state.statementMessage = parsed.warningsHe[0] || 'לא זוהו מסלולים בקובץ.';
       }
@@ -1073,24 +1118,21 @@ function bindEvents(): void {
     };
   }
 
-  const parseBtn = document.getElementById('parse-statement-btn');
-  if (parseBtn) {
-    parseBtn.onclick = () => {
-      const parsed = parseBankStatementText(state.statementText);
-      if (parsed.tracks.length > 0) {
-        state.tracks = parsed.tracks;
-        state.inputMode = 'tracks';
-        state.statementMessage = `זוהו ${parsed.tracks.length} מסלולים בהצלחה!`;
-      } else {
-        state.statementMessage = parsed.warningsHe[0] || 'לא זוהו מסלולים בטקסט.';
-      }
-      render();
-    };
-  }
+  document.getElementById('parse-statement-btn')?.addEventListener('click', () => {
+    const parsed = parseBankStatementText(state.statementText);
+    if (parsed.tracks.length > 0) {
+      state.tracks = parsed.tracks;
+      state.inputMode = 'tracks';
+      state.statementMessage = `זוהו ${parsed.tracks.length} מסלולים בהצלחה!`;
+      trackEvent('statement_parsed', { tracks: parsed.tracks.length });
+    } else {
+      state.statementMessage = parsed.warningsHe[0] || 'לא זוהו מסלולים בטקסט.';
+    }
+    render();
+  });
 
   bindLeadEvents();
 
-  // Partner form inputs
   const bindText = (id: string, cb: (v: string) => void) => {
     const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
     if (el) el.oninput = () => cb(el.value);
@@ -1101,11 +1143,8 @@ function bindEvents(): void {
   bindText('p-vol', (v) => (state.partnerVolume = v));
   bindText('p-phone', (v) => (state.partnerPhone = v));
   bindText('p-email', (v) => (state.partnerEmail = v));
+  document.getElementById('partner-submit-btn')?.addEventListener('click', handlePartnerSubmit);
 
-  const partnerSubmit = document.getElementById('partner-submit-btn');
-  if (partnerSubmit) partnerSubmit.onclick = handlePartnerSubmit;
-
-  // Privacy modal controls
   const openPrivacy = () => { state.showPrivacyModal = true; render(); };
   const closePrivacy = () => { state.showPrivacyModal = false; render(); };
   document.getElementById('open-privacy-footer')?.addEventListener('click', openPrivacy);
@@ -1115,4 +1154,5 @@ function bindEvents(): void {
   });
 }
 
+trackEvent('page_view', { page: state.page });
 render();

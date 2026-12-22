@@ -3,26 +3,155 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>משכנתא-צ׳ק 2026 | בדיקת חיסכון במחזור משכנתא, הוראת 1.10.26 וביטוח משכנתא</title>
+    <title>מיחזור 2026 | מחשבון מחזור משכנתא, עמלת פירעון מוקדם וביטוח משכנתא</title>
     <meta
       name="description"
-      content="בדיקה חינמית ואוטומטית ב-60 שניות: כמה תחסכו במחזור משכנתא כולל עמלת פירעון מוקדם, איך הוראת בנק ישראל 1.10.26 משפיעה על איחוד הלוואות, וכמה אפשר לחסוך בביטוח משכנתא."
+      content="מחשבון מחזור משכנתא 2026 חינם: חשבו תוך 60 שניות חיסכון נטו אחרי עמלת פירעון מוקדם, עלות מדד נסתרת במסלולי ק&quot;צ ומ&quot;צ, והוזלת ביטוח משכנתא — 100% בדפדפן."
     />
-    <meta property="og:title" content="משכנתא-צ׳ק 2026 — בדיקת חיסכון במחזור משכנתא והוראת 1.10.26" />
-    <meta
-      property="og:description"
-      content="חישוב מדויק של חיסכון נטו במחזור משכנתא, עלות מדד נסתרת, עמלת היוון וביטוח משכנתא — 100% בדפדפן, חינם וללא הרשמה."
-    />
+    <meta property="og:title" content="מיחזור 2026 — בדיקת חיסכון אוטומטית במחזור משכנתא" />
+    <meta property="og:description" content="כמה תחסכו במחזור המשכנתא שלכם ב-2026? חישוב מדויק כולל עמלת היוון, אינפלציה וביטוח משכנתא — חינם וללא הרשמה." />
     <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Heebo:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "מיחזור — מחשבון מחזור משכנתא 2026",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "he",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ILS" }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "מתי משתלם למחזר משכנתא בישראל ב-2026?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "בדרך כלל מיחזור משכנתא משתלם כאשר החיסכון הכולל נטו (לאחר עמלת פירעון מוקדם ועלויות שמאות ורישום של כ-4,000 ש\"ח) עולה על 25,000–35,000 ש\"ח ונקודת האיזון קצרה מ-36 חודשים, או כאשר יש חשיפה גבוהה למסלולים צמודי מדד."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "האם דוח יתרות לסילוק שאני מעלה נשמר בשרת?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "לא. ניתוח דוח יתרות לסילוק מתבצע ב-100% מקומית בדפדפן שלך בלבד ואינו נשלח לשום שרת, בהתאם לעקרונות הפרטיות של תיקון 13."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "איך מחושבת עמלת פירעון מוקדם (עמלת היוון)?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "עמלת היוון נגבית רק במסלולים קבועים או משתנים כל 5 שנים כאשר הריבית המקורית גבוהה מהריבית הממוצעת של בנק ישראל, ובניכוי הנחת ותק של 20% לאחר 3 שנים ו-30% לאחר 5 שנים. מסלול הפריים פטור מעמלת היוון."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="app"></div>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="./">
+          <div class="brand-mark">מ</div>
+          <div>
+            <span class="brand-name">מיחזור</span>
+            <span class="brand-sub">בדיקת משכנתא וריבית חכמה 2026</span>
+          </div>
+        </a>
+        <nav class="nav-tabs" aria-label="ניווט ראשי">
+          <a class="nav-link active" href="./">מחשבון מחזור וביטוח</a>
+          <a class="nav-link" href="./pti-2026.html">הוראת 1.10.26 (איחוד)</a>
+          <a class="nav-link" href="./early-repayment-fee.html">עמלת פירעון מוקדם</a>
+          <a class="nav-link" href="./payoff-report-guide.html">מדריך דוח סילוק</a>
+          <a class="nav-link" href="./partners.html">לשותפים</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1>מחשבון מחזור משכנתא 2026: כמה כסף אפשר לחסוך נטו?</h1>
+        <p>
+          בדיקה חינמית ב-60 שניות שמחשבת חיסכון אמיתי במחזור משכנתא (כולל עמלת פירעון מוקדם ועלות מדד נסתרת במסלולי ק"צ ומ"צ) + הוזלת ביטוח משכנתא — ללא הרשמה וללא העלאת מסמכים לשרת.
+        </p>
+        <div class="trust-strip">
+          <span class="trust-item"><span class="trust-check">✓</span> חינם לגמרי — ללא הרשמה</span>
+          <span class="trust-item"><span class="trust-check">✓</span> חישוב 100% בדפדפן (תיקון 13)</span>
+          <span class="trust-item"><span class="trust-check">✓</span> מותאם לריביות ולהוראות בנק ישראל 2026</span>
+        </div>
+      </section>
+
+      <div id="app" data-page="refinance"></div>
+
+      <article class="seo-section">
+        <h2>מתי משתלם למחזר משכנתא בישראל ב-2026?</h2>
+        <p>
+          משכנתאות שנלקחו בשנים 2022–2025 נלקחו לעיתים קרובות בתקופת שיא של ריביות או עם משקל גבוה מדי של מסלולים צמודי מדד (ק"צ ומ"צ).
+          כדי לדעת אם מחזור משכנתא באמת משתלם, אסור להסתכל רק על ההחזר החודשי הראשון — חשוב לבדוק <strong>חיסכון מצטבר נטו</strong> אחרי שלוש עלויות מרכזיות:
+        </p>
+        <ul>
+          <li><strong>עמלת היוון (פירעון מוקדם):</strong> קנס שנגבה רק אם הריבית במסלול קבוע או משתנה גבוהה מהריבית הממוצעת שמפרסם בנק ישראל (כולל הנחת ותק של 20% אחרי 3 שנים ו-30% אחרי 5 שנים).</li>
+          <li><strong>עלות המדד הנסתרת:</strong> במסלול צמוד מדד הקרן עצמה תופחת מדי חודש בקצב האינפלציה, ולכן גם ריבית נומינלית של 3.5% עשויה לעלות בפועל יותר מקל"צ ב-4.7%.</li>
+          <li><strong>ביטוח משכנתא (חיים + מבנה):</strong> בעלי משכנתאות רבים משלמים ₪180–₪260 בחודש על פוליסה שנמכרה ביום החתימה, בעוד שהשוואת ביטוח משכנתא חוסכת לרוב ₪60–₪130 בחודש ללא צורך במחזור הבנק עצמו.</li>
+        </ul>
+
+        <h3>שאלות נפוצות על מחזור משכנתא</h3>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>האם חייבים לעבור בנק כדי למחזר משכנתא?</summary>
+            <p>לא. ניתן לבצע מחזור פנימי בבנק הקיים או מחזור חיצוני בבנק מתחרה. בפועל, הצעה מתחרה מבנק אחר היא כלי המיקוח החזק ביותר להורדת ריביות גם בבנק הנוכחי.</p>
+          </details>
+          <details class="faq-item">
+            <summary>האם המחשבון מעלה את דוח יתרות לסילוק שלי לשרת?</summary>
+            <p>לא. כל קובץ או טקסט שתזינו במצב "דוח יתרות לסילוק" מעובד מקומית בדפדפן שלכם בלבד ואינו נשמר או נשלח לשום שרת.</p>
+          </details>
+          <details class="faq-item">
+            <summary>כמה עולה להוציא דוח יתרות לסילוק מהבנק?</summary>
+            <p>ברוב הבנקים בישראל (לאומי, הפועלים, מזרחי-טפחות, דיסקונט והבינלאומי) ניתן להוריד את הדוח בחינם מהאזור האישי באתר או באפליקציה תוך פחות מדקה.</p>
+          </details>
+        </div>
+
+        <div class="cross-links">
+          <a class="cross-link-card" href="./pti-2026.html">
+            <strong>מחשבון הוראת בנק ישראל 1.10.2026</strong>
+            <span>בדקו איך חוזר 2852 משפיע על איחוד הלוואות והלוואה לכל מטרה</span>
+          </a>
+          <a class="cross-link-card" href="./early-repayment-fee.html">
+            <strong>מחשבון עמלת פירעון מוקדם (היוון)</strong>
+            <span>חשבו קנס יציאה למסלול בודד כולל הנחת ותק 20%–30%</span>
+          </a>
+          <a class="cross-link-card" href="./payoff-report-guide.html">
+            <strong>איך להוציא דוח יתרות לסילוק?</strong>
+            <span>מדריך מהיר צעד-אחר-צעד ל-5 הבנקים הגדולים בישראל</span>
+          </a>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div><strong>גילוי נאות:</strong> אתר מיחזור מספק כלי חישוב אוטומטיים להערכה בלבד ואינו מעניק ייעוץ משכנתאות, ביטוחי, פיננסי או משפטי. התוצאות עשויות להשתנות בהתאם לתנאי הבנקים ונתוני הלווה.</div>
+        <div class="footer-links">
+          <button type="button" class="inline-link" id="open-privacy-footer">מדיניות פרטיות (תיקון 13) ותנאי שימוש</button>
+          <span>•</span>
+          <a class="inline-link" href="./partners.html">לידים ליועצי משכנתאות</a>
+          <span>•</span>
+          <span>© 2026 מיחזור ישראל</span>
+        </div>
+      </div>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

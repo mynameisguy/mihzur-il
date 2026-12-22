@@ -30,9 +30,12 @@ export function trackEvent(eventName: string, meta?: Record<string, string | num
     ts: Date.now(),
   };
 
-  // Non-blocking beacon to edge telemetry when backend is attached
+  // Non-blocking beacon to edge telemetry when backend is attached (Cloudflare Pages / custom domain)
   try {
-    if (navigator.sendBeacon && window.location.hostname !== 'localhost') {
+    const host = window.location.hostname;
+    const isStaticPreview =
+      host === 'localhost' || host === '127.0.0.1' || host.endsWith('.github.io');
+    if (navigator.sendBeacon && !isStaticPreview) {
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
       navigator.sendBeacon('/api/events', blob);
     }

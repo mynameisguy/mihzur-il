@@ -740,7 +740,7 @@ function renderPartnersWidget(): string {
           </tbody>
         </table>
 
-        <h3 style="margin:22px 0 8px; font-size:15px;">מבנה Webhook אוטומטי בזמן אמת (&lt;2 שניות):</h3>
+        <h3 style="margin:22px 0 8px; font-size:15px;">מבנה Webhook אוטומטי בזמן אמת (עד 2 שניות):</h3>
         <pre class="code-block">${escapeHtml(samplePayload)}</pre>
       </div>
 
